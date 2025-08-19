@@ -242,35 +242,35 @@
         let isMobileView = window.innerWidth <= 768;
         let appData = { deals: {}, contacts: {} };
 
-        // Инициализация приложения
+
         async function initApp() {
             initResponsiveUI();
             await loadData();
             renderList();
             
-            // Автоматически выбираем первую сделку при загрузке
+
             selectFirstDeal();
             
             window.addEventListener('resize', handleResize);
         }
 
-        // Функция для автоматического выбора первой сделки
+
         function selectFirstDeal() {
             if (appData.deals && Object.keys(appData.deals).length > 0) {
-                // Получаем ID первой сделки
+
                 const firstDealId = Object.keys(appData.deals)[0];
                 
-                // Убеждаемся, что выбран пункт "Сделки" в меню
+
                 selectMenuItem('deals');
                 
-                // Выбираем первую сделку в списке
+
                 setTimeout(() => {
                     selectItem(firstDealId);
                 }, 100);
             }
         }
 
-        // Загрузка данных с сервера
+
         async function loadData() {
             try {
                 showLoading();
@@ -293,7 +293,7 @@
             }
         }
 
-        // Сохранение данных на сервер
+
         async function saveData() {
             try {
                 const response = await fetch('index.php?action=save_data', {
@@ -364,18 +364,18 @@
         function selectMenuItem(menuItem) {
             if (menuItem === currentMenuItem) return;
             
-            // Снимаем выделение со всех пунктов меню
+
             document.querySelectorAll('#menu-container td').forEach(td => {
                 td.classList.remove('selected');
             });
             
-            // Находим нужный пункт меню по data-атрибуту
+
             const targetItem = document.querySelector(`#menu-container td[data-menu="${menuItem}"]`);
             
             if (targetItem) {
                 targetItem.classList.add('selected');
             } else {
-                // Резервный вариант: выделяем первый пункт
+
                 const menuItems = document.querySelectorAll('#menu-container td');
                 if (menuItems.length > 0) {
                     menuItems[0].classList.add('selected');
@@ -665,7 +665,7 @@
         }
 
         async function saveItem(id = null) {
-            // Проверка обязательных полей
+
             if (currentMenuItem === 'deals') {
                 const name = document.getElementById('field-name').value.trim();
                 if (!name) {
@@ -681,9 +681,9 @@
             }
             
             try {
-                // Создаем или обновляем элемент
+
                 if (isEditing && id) {
-                    // Редактирование существующего элемента
+
                     if (currentMenuItem === 'deals') {
                         appData.deals[id] = {
                             name: document.getElementById('field-name').value.trim(),
@@ -698,7 +698,7 @@
                         };
                     }
                 } else {
-                    // Добавление нового элемента
+
                     const newId = await generateId();
                     if (currentMenuItem === 'deals') {
                         appData.deals[newId] = {
@@ -716,14 +716,14 @@
                     id = newId;
                 }
                 
-                // Обновляем связанные элементы
+
                 updateRelatedItems(id);
                 
-                // Сохраняем на сервер
+
                 const success = await saveData();
                 if (!success) return;
                 
-                // Обновляем интерфейс
+
                 renderList();
                 selectItem(id);
                 cancelEdit();
@@ -750,7 +750,7 @@
                 return data.id;
             } catch (error) {
                 console.error('Ошибка генерации ID:', error);
-                // Резервный вариант, если сервер не отвечает
+
                 const ids = Object.keys(appData[currentMenuItem]).map(id => parseInt(id));
                 const maxId = ids.length > 0 ? Math.max(...ids) : 0;
                 return (maxId + 1).toString();
@@ -759,17 +759,17 @@
 
         function updateRelatedItems(updatedId) {
             if (currentMenuItem === 'deals') {
-                // Обновляем контакты, связанные со сделкой
+
                 const dealContacts = appData.deals[updatedId].contacts || [];
                 
-                // Удаляем эту сделку из всех контактов
+
                 Object.values(appData.contacts).forEach(contact => {
                     if (contact.deals) {
                         contact.deals = contact.deals.filter(dealId => dealId !== updatedId);
                     }
                 });
                 
-                // Добавляем сделку к выбранным контактам
+
                 dealContacts.forEach(contactId => {
                     if (appData.contacts[contactId]) {
                         if (!appData.contacts[contactId].deals) {
@@ -781,17 +781,17 @@
                     }
                 });
             } else {
-                // Обновляем сделки, связанные с контактом
+
                 const contactDeals = appData.contacts[updatedId].deals || [];
                 
-                // Удаляем этот контакт из всех сделок
+
                 Object.values(appData.deals).forEach(deal => {
                     if (deal.contacts) {
                         deal.contacts = deal.contacts.filter(contactId => contactId !== updatedId);
                     }
                 });
                 
-                // Добавляем контакт к выбранным сделкам
+
                 contactDeals.forEach(dealId => {
                     if (appData.deals[dealId]) {
                         if (!appData.deals[dealId].contacts) {
@@ -810,7 +810,7 @@
             
             try {
                 if (currentMenuItem === 'deals') {
-                    // Удаляем сделку из связанных контактов
+
                     const dealContacts = appData.deals[id].contacts || [];
                     dealContacts.forEach(contactId => {
                         if (appData.contacts[contactId] && appData.contacts[contactId].deals) {
@@ -818,10 +818,10 @@
                         }
                     });
                     
-                    // Удаляем сделку
+
                     delete appData.deals[id];
                 } else {
-                    // Удаляем контакт из связанных сделок
+
                     const contactDeals = appData.contacts[id].deals || [];
                     contactDeals.forEach(dealId => {
                         if (appData.deals[dealId] && appData.deals[dealId].contacts) {
@@ -829,15 +829,15 @@
                         }
                     });
                     
-                    // Удаляем контакт
+
                     delete appData.contacts[id];
                 }
                 
-                // Сохраняем на сервер
+
                 const success = await saveData();
                 if (!success) return;
                 
-                // Обновляем интерфейс
+
                 currentItemId = null;
                 renderList();
                 showMessage('Выберите элемент из списка');

@@ -3,7 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 $dataFile = 'data.json';
 
-// Инициализация данных, если файла нет
+
 if (!file_exists($dataFile)) {
     $initialData = [
         'deals' => [
@@ -35,7 +35,7 @@ if (!file_exists($dataFile)) {
     file_put_contents($dataFile, json_encode($initialData, JSON_UNESCAPED_UNICODE));
 }
 
-// Получение данных
+
 if ($_GET['action'] === 'get_data') {
     if (file_exists($dataFile)) {
         $data = json_decode(file_get_contents($dataFile), true);
@@ -46,7 +46,7 @@ if ($_GET['action'] === 'get_data') {
     exit;
 }
 
-// Сохранение данных
+
 if ($_GET['action'] === 'save_data') {
     $input = json_decode(file_get_contents('php://input'), true);
     
@@ -59,7 +59,7 @@ if ($_GET['action'] === 'save_data') {
     exit;
 }
 
-// Генерация нового ID
+
 if ($_GET['action'] === 'generate_id') {
     $type = $_GET['type'] ?? '';
     
@@ -79,6 +79,6 @@ if ($_GET['action'] === 'generate_id') {
     exit;
 }
 
-// Если это не API запрос, отображаем HTML
+
 include 'index.html';
 ?>
