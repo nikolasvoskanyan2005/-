@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление сделками и контактами</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 200px 300px 1fr;
+            gap: 15px;
+            max-width: 100%;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .menu, .list, .content {
+            background-color: white;
+            border-radius: 6px;
+            padding: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+        }
+        .content {
+            min-height: 250px;
+        }
+        h2 {
+            margin: 0 0 12px 0;
+            color: #2c3e50;
+            font-size: 1.2rem;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background-color: #f1f5f9;
+            color: #4a5568;
+            font-weight: 600;
+            padding: 10px 12px;
+            text-align: left;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .clickable {
+            cursor: pointer;
+            color: #3b82f6;
+        }
+        .clickable:hover {
+            color: #2563eb;
+            background-color: #f8fafc;
+        }
+        .selected {
+            background-color: #fbff00;
+            font-weight: 500;
+            position: relative;
+        }
+        .selected td {
+            color: #745e00;
+        }
+        .selected::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background-color: #9e9f19;
+        }
+        #content-details {
+            padding: 8px;
+            min-height: 180px;
+            background-color: #f9fafb;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+        .loading {
+            color: #64748b;
+            font-style: italic;
+        }
+        .error {
+            color: #dc2626;
+            font-weight: 500;
+        }
+        .mobile-menu-btn {
+            display: none;
+            padding: 10px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        .action-buttons {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 8px 12px;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #2563eb;
+        }
+        button.delete {
+            background-color: #ef4444;
+        }
+        button.delete:hover {
+            background-color: #dc2626;
+        }
+        .field-row {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .field-name {
+            font-weight: bold;
+            color: #4a5568;
+        }
+        .field-value {
+            margin-top: 5px;
+        }
+        .multi-field-table {
+            width: 100%;
+            margin-top: 5px;
+        }
+        .multi-field-table td {
+            padding: 5px;
+            border: 1px solid #ddd;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .required:after {
+            content: " *";
+            color: red;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .mobile-menu-btn {
+                display: block;
+            }
+            .menu, .list {
+                display: none;
+            }
+            .menu.active, .list.active {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-menu-btn" id="menu-btn">Показать меню</button>
+    <button class="mobile-menu-btn" id="list-btn" style="display: none;">Показать список</button>
+    
+    <div class="container">
+        <div class="menu" id="menu-panel">
+            <h2>Меню</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Пункт</th>
+                    </tr>
+                </thead>
+                <tbody id="menu-container">
+                    <tr>
+                        <td class="clickable selected" data-menu="deals" onclick="selectMenuItem('deals')">Сделки</td>
+                    </tr>
+                    <tr>
+                        <td class="clickable" data-menu="contacts" onclick="selectMenuItem('contacts')">Контакты</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="list" id="list-panel">
+            <h2>Список <button onclick="showAddForm()" style="float: right;">+ Добавить</button></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                    </tr>
+                </thead>
+                <tbody id="list-container">
+                    <tr>
+                        <td class="loading" colspan="2">Загрузка данных...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="content">
+            <h2>Содержимое</h2>
+            <div id="content-details" class="loading">Загрузка данных...</div>
+            <div id="content-form" style="display: none;">
+                <h3 id="form-title">Редактирование</h3>
+                <div id="form-fields"></div>
+                <div class="action-buttons">
+                    <button id="save-btn">Сохранить</button>
+                    <button id="cancel-btn" class="delete">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMenuItem = 'deals';
+        let currentItemId = null;
+        let isEditing = false;
+        let isMobileView = window.innerWidth <= 768;
+        let appData = { deals: {}, contacts: {} };
+
+        // Инициализация приложения
+        async function initApp() {
+            initResponsiveUI();
+            await loadData();
+            renderList();
+            
+            // Автоматически выбираем первую сделку при загрузке
+            selectFirstDeal();
+            
+            window.addEventListener('resize', handleResize);
+        }
+
+        // Функция для автоматического выбора первой сделки
+        function selectFirstDeal() {
+            if (appData.deals && Object.keys(appData.deals).length > 0) {
+                // Получаем ID первой сделки
+                const firstDealId = Object.keys(appData.deals)[0];
+                
+                // Убеждаемся, что выбран пункт "Сделки" в меню
+                selectMenuItem('deals');
+                
+                // Выбираем первую сделку в списке
+                setTimeout(() => {
+                    selectItem(firstDealId);
+                }, 100);
+            }
+        }
+
+        // Загрузка данных с сервера
+        async function loadData() {
+            try {
+                showLoading();
+                const response = await fetch('index.php?action=get_data');
+                
+                if (!response.ok) {
+                    throw new Error(`Ошибка HTTP: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (!data || typeof data !== 'object') {
+                    throw new Error('Неверный формат данных');
+                }
+                
+                appData = data;
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+                showError('Ошибка загрузки данных. Пожалуйста, обновите страницу.');
+            }
+        }
+
+        // Сохранение данных на сервер
+        async function saveData() {
+            try {
+                const response = await fetch('index.php?action=save_data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(appData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Ошибка HTTP: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (!result || result.status !== 'success') {
+                    throw new Error('Ошибка сохранения данных');
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Ошибка сохранения данных:', error);
+                showError('Ошибка сохранения данных. Изменения не сохранены.');
+                return false;
+            }
+        }
+
+        function initResponsiveUI() {
+            const menuBtn = document.getElementById('menu-btn');
+            const listBtn = document.getElementById('list-btn');
+            const menuPanel = document.getElementById('menu-panel');
+            const listPanel = document.getElementById('list-panel');
+
+            if (isMobileView) {
+                menuBtn.style.display = 'block';
+                listBtn.style.display = 'none';
+                menuPanel.classList.remove('active');
+                listPanel.classList.remove('active');
+            } else {
+                menuBtn.style.display = 'none';
+                listBtn.style.display = 'none';
+                menuPanel.style.display = 'block';
+                listPanel.style.display = 'block';
+            }
+
+            menuBtn.addEventListener('click', () => {
+                menuPanel.classList.toggle('active');
+                menuBtn.textContent = menuPanel.classList.contains('active') ? 
+                    'Скрыть меню' : 'Показать меню';
+            });
+
+            listBtn.addEventListener('click', () => {
+                listPanel.classList.toggle('active');
+                listBtn.textContent = listPanel.classList.contains('active') ? 
+                    'Скрыть список' : 'Показать список';
+            });
+        }
+
+        function handleResize() {
+            const newIsMobileView = window.innerWidth <= 768;
+            if (newIsMobileView !== isMobileView) {
+                isMobileView = newIsMobileView;
+                initResponsiveUI();
+            }
+        }
+
+        function selectMenuItem(menuItem) {
+            if (menuItem === currentMenuItem) return;
+            
+            // Снимаем выделение со всех пунктов меню
+            document.querySelectorAll('#menu-container td').forEach(td => {
+                td.classList.remove('selected');
+            });
+            
+            // Находим нужный пункт меню по data-атрибуту
+            const targetItem = document.querySelector(`#menu-container td[data-menu="${menuItem}"]`);
+            
+            if (targetItem) {
+                targetItem.classList.add('selected');
+            } else {
+                // Резервный вариант: выделяем первый пункт
+                const menuItems = document.querySelectorAll('#menu-container td');
+                if (menuItems.length > 0) {
+                    menuItems[0].classList.add('selected');
+                }
+            }
+            
+            currentMenuItem = menuItem;
+            currentItemId = null;
+            
+            renderList();
+            showMessage('Выберите элемент из списка');
+            document.getElementById('content-form').style.display = 'none';
+            
+            if (isMobileView) {
+                document.getElementById('menu-panel').classList.remove('active');
+                document.getElementById('menu-btn').textContent = 'Показать меню';
+                document.getElementById('list-btn').style.display = 'block';
+            }
+        }
+
+        function renderList() {
+            const container = document.getElementById('list-container');
+            container.innerHTML = '';
+            
+            const items = appData[currentMenuItem];
+            
+            if (!items || Object.keys(items).length === 0) {
+                container.innerHTML = '<tr><td class="loading" colspan="2">Нет доступных элементов</td></tr>';
+                return;
+            }
+            
+            Object.entries(items).forEach(([id, item]) => {
+                const row = document.createElement('tr');
+                row.id = `${currentMenuItem}-${id}`;
+                
+                if (id === currentItemId) {
+                    row.classList.add('selected');
+                }
+                
+                const idCell = document.createElement('td');
+                idCell.textContent = id;
+                idCell.className = 'clickable';
+                idCell.onclick = () => selectItem(id);
+                
+                const nameCell = document.createElement('td');
+                nameCell.textContent = currentMenuItem === 'deals' ? item.name : `${item.firstName} ${item.lastName}`;
+                nameCell.className = 'clickable';
+                nameCell.onclick = () => selectItem(id);
+                
+                row.appendChild(idCell);
+                row.appendChild(nameCell);
+                container.appendChild(row);
+            });
+        }
+
+        function selectItem(id) {
+            if (id === currentItemId) return;
+            
+            if (currentItemId) {
+                const prevItem = document.querySelector(`#${currentMenuItem}-${currentItemId}`);
+                if (prevItem) prevItem.classList.remove('selected');
+            }
+            
+            currentItemId = id;
+            
+            const newItem = document.querySelector(`#${currentMenuItem}-${id}`);
+            if (newItem) newItem.classList.add('selected');
+            
+            showItemDetails(id);
+            
+            if (isMobileView) {
+                document.getElementById('list-panel').classList.remove('active');
+                document.getElementById('list-btn').textContent = 'Показать список';
+            }
+        }
+
+        function showItemDetails(id) {
+            const detailsElement = document.getElementById('content-details');
+            detailsElement.className = '';
+            
+            const item = appData[currentMenuItem][id];
+            
+            if (!item) {
+                showError('Элемент не найден');
+                return;
+            }
+            
+            let html = `<div class="action-buttons">
+                <button onclick="showEditForm('${id}')">Редактировать</button>
+                <button onclick="deleteItem('${id}')" class="delete">Удалить</button>
+            </div>`;
+            
+            if (currentMenuItem === 'deals') {
+                html += `
+                    <div class="field-row">
+                        <div class="field-name">ID сделки:</div>
+                        <div class="field-value">${id}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Наименование:</div>
+                        <div class="field-value">${item.name}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Сумма:</div>
+                        <div class="field-value">${item.amount || 'Не указана'}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Контакты:</div>
+                        <div class="field-value">
+                            ${renderMultiFieldTable(item.contacts, 'contacts')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="field-row">
+                        <div class="field-name">ID контакта:</div>
+                        <div class="field-value">${id}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Имя:</div>
+                        <div class="field-value">${item.firstName}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Фамилия:</div>
+                        <div class="field-value">${item.lastName || 'Не указана'}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-name">Сделки:</div>
+                        <div class="field-value">
+                            ${renderMultiFieldTable(item.deals, 'deals')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            detailsElement.innerHTML = html;
+            document.getElementById('content-form').style.display = 'none';
+        }
+
+        function renderMultiFieldTable(ids, type) {
+            if (!ids || ids.length === 0) return 'Не указаны';
+            
+            let html = '<table class="multi-field-table">';
+            
+            ids.forEach(id => {
+                const item = appData[type][id];
+                if (item) {
+                    if (type === 'contacts') {
+                        html += `<tr><td>${id}</td><td>${item.firstName} ${item.lastName}</td></tr>`;
+                    } else {
+                        html += `<tr><td>${id}</td><td>${item.name}</td></tr>`;
+                    }
+                }
+            });
+            
+            html += '</table>';
+            return html;
+        }
+
+        function showAddForm() {
+            isEditing = false;
+            document.getElementById('form-title').textContent = 'Добавить новый элемент';
+            document.getElementById('content-details').style.display = 'none';
+            document.getElementById('content-form').style.display = 'block';
+            
+            let html = '';
+            
+            if (currentMenuItem === 'deals') {
+                html = `
+                    <div class="form-group">
+                        <label class="required">Наименование:</label>
+                        <input type="text" id="field-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Сумма:</label>
+                        <input type="text" id="field-amount">
+                    </div>
+                    <div class="form-group">
+                        <label>Контакты:</label>
+                        <select id="field-contacts" multiple style="height: 100px;">
+                            ${renderContactsOptions()}
+                        </select>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="form-group">
+                        <label class="required">Имя:</label>
+                        <input type="text" id="field-firstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Фамилия:</label>
+                        <input type="text" id="field-lastName">
+                    </div>
+                    <div class="form-group">
+                        <label>Сделки:</label>
+                        <select id="field-deals" multiple style="height: 100px;">
+                            ${renderDealsOptions()}
+                        </select>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('form-fields').innerHTML = html;
+            
+            document.getElementById('save-btn').onclick = saveItem;
+            document.getElementById('cancel-btn').onclick = cancelEdit;
+        }
+
+        function showEditForm(id) {
+            isEditing = true;
+            document.getElementById('form-title').textContent = 'Редактирование элемента';
+            document.getElementById('content-details').style.display = 'none';
+            document.getElementById('content-form').style.display = 'block';
+            
+            const item = appData[currentMenuItem][id];
+            let html = '';
+            
+            if (currentMenuItem === 'deals') {
+                html = `
+                    <div class="form-group">
+                        <label class="required">Наименование:</label>
+                        <input type="text" id="field-name" value="${escapeHtml(item.name)}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Сумма:</label>
+                        <input type="text" id="field-amount" value="${escapeHtml(item.amount || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label>Контакты:</label>
+                        <select id="field-contacts" multiple style="height: 100px;">
+                            ${renderContactsOptions(item.contacts)}
+                        </select>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="form-group">
+                        <label class="required">Имя:</label>
+                        <input type="text" id="field-firstName" value="${escapeHtml(item.firstName)}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Фамилия:</label>
+                        <input type="text" id="field-lastName" value="${escapeHtml(item.lastName || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label>Сделки:</label>
+                        <select id="field-deals" multiple style="height: 100px;">
+                            ${renderDealsOptions(item.deals)}
+                        </select>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('form-fields').innerHTML = html;
+            
+            document.getElementById('save-btn').onclick = () => saveItem(id);
+            document.getElementById('cancel-btn').onclick = cancelEdit;
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe ? unsafe.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;") : '';
+        }
+
+        function renderContactsOptions(selectedIds = []) {
+            let html = '';
+            Object.entries(appData.contacts).forEach(([id, contact]) => {
+                const selected = selectedIds.includes(id) ? 'selected' : '';
+                html += `<option value="${id}" ${selected}>${contact.firstName} ${contact.lastName}</option>`;
+            });
+            return html;
+        }
+
+        function renderDealsOptions(selectedIds = []) {
+            let html = '';
+            Object.entries(appData.deals).forEach(([id, deal]) => {
+                const selected = selectedIds.includes(id) ? 'selected' : '';
+                html += `<option value="${id}" ${selected}>${deal.name}</option>`;
+            });
+            return html;
+        }
+
+        async function saveItem(id = null) {
+            // Проверка обязательных полей
+            if (currentMenuItem === 'deals') {
+                const name = document.getElementById('field-name').value.trim();
+                if (!name) {
+                    alert('Поле "Наименование" обязательно для заполнения');
+                    return;
+                }
+            } else {
+                const firstName = document.getElementById('field-firstName').value.trim();
+                if (!firstName) {
+                    alert('Поле "Имя" обязательно для заполнения');
+                    return;
+                }
+            }
+            
+            try {
+                // Создаем или обновляем элемент
+                if (isEditing && id) {
+                    // Редактирование существующего элемента
+                    if (currentMenuItem === 'deals') {
+                        appData.deals[id] = {
+                            name: document.getElementById('field-name').value.trim(),
+                            amount: document.getElementById('field-amount').value.trim(),
+                            contacts: Array.from(document.getElementById('field-contacts').selectedOptions).map(opt => opt.value)
+                        };
+                    } else {
+                        appData.contacts[id] = {
+                            firstName: document.getElementById('field-firstName').value.trim(),
+                            lastName: document.getElementById('field-lastName').value.trim(),
+                            deals: Array.from(document.getElementById('field-deals').selectedOptions).map(opt => opt.value)
+                        };
+                    }
+                } else {
+                    // Добавление нового элемента
+                    const newId = await generateId();
+                    if (currentMenuItem === 'deals') {
+                        appData.deals[newId] = {
+                            name: document.getElementById('field-name').value.trim(),
+                            amount: document.getElementById('field-amount').value.trim(),
+                            contacts: Array.from(document.getElementById('field-contacts').selectedOptions).map(opt => opt.value)
+                        };
+                    } else {
+                        appData.contacts[newId] = {
+                            firstName: document.getElementById('field-firstName').value.trim(),
+                            lastName: document.getElementById('field-lastName').value.trim(),
+                            deals: Array.from(document.getElementById('field-deals').selectedOptions).map(opt => opt.value)
+                        };
+                    }
+                    id = newId;
+                }
+                
+                // Обновляем связанные элементы
+                updateRelatedItems(id);
+                
+                // Сохраняем на сервер
+                const success = await saveData();
+                if (!success) return;
+                
+                // Обновляем интерфейс
+                renderList();
+                selectItem(id);
+                cancelEdit();
+            } catch (error) {
+                console.error('Ошибка при сохранении:', error);
+                showError('Ошибка при сохранении данных');
+            }
+        }
+
+        async function generateId() {
+            try {
+                const response = await fetch('index.php?action=generate_id&type=' + currentMenuItem);
+                
+                if (!response.ok) {
+                    throw new Error(`Ошибка HTTP: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (!data || !data.id) {
+                    throw new Error('Неверный формат данных');
+                }
+                
+                return data.id;
+            } catch (error) {
+                console.error('Ошибка генерации ID:', error);
+                // Резервный вариант, если сервер не отвечает
+                const ids = Object.keys(appData[currentMenuItem]).map(id => parseInt(id));
+                const maxId = ids.length > 0 ? Math.max(...ids) : 0;
+                return (maxId + 1).toString();
+            }
+        }
+
+        function updateRelatedItems(updatedId) {
+            if (currentMenuItem === 'deals') {
+                // Обновляем контакты, связанные со сделкой
+                const dealContacts = appData.deals[updatedId].contacts || [];
+                
+                // Удаляем эту сделку из всех контактов
+                Object.values(appData.contacts).forEach(contact => {
+                    if (contact.deals) {
+                        contact.deals = contact.deals.filter(dealId => dealId !== updatedId);
+                    }
+                });
+                
+                // Добавляем сделку к выбранным контактам
+                dealContacts.forEach(contactId => {
+                    if (appData.contacts[contactId]) {
+                        if (!appData.contacts[contactId].deals) {
+                            appData.contacts[contactId].deals = [];
+                        }
+                        if (!appData.contacts[contactId].deals.includes(updatedId)) {
+                            appData.contacts[contactId].deals.push(updatedId);
+                        }
+                    }
+                });
+            } else {
+                // Обновляем сделки, связанные с контактом
+                const contactDeals = appData.contacts[updatedId].deals || [];
+                
+                // Удаляем этот контакт из всех сделок
+                Object.values(appData.deals).forEach(deal => {
+                    if (deal.contacts) {
+                        deal.contacts = deal.contacts.filter(contactId => contactId !== updatedId);
+                    }
+                });
+                
+                // Добавляем контакт к выбранным сделкам
+                contactDeals.forEach(dealId => {
+                    if (appData.deals[dealId]) {
+                        if (!appData.deals[dealId].contacts) {
+                            appData.deals[dealId].contacts = [];
+                        }
+                        if (!appData.deals[dealId].contacts.includes(updatedId)) {
+                            appData.deals[dealId].contacts.push(updatedId);
+                        }
+                    }
+                });
+            }
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('Вы уверены, что хотите удалить этот элемент?')) return;
+            
+            try {
+                if (currentMenuItem === 'deals') {
+                    // Удаляем сделку из связанных контактов
+                    const dealContacts = appData.deals[id].contacts || [];
+                    dealContacts.forEach(contactId => {
+                        if (appData.contacts[contactId] && appData.contacts[contactId].deals) {
+                            appData.contacts[contactId].deals = appData.contacts[contactId].deals.filter(dealId => dealId !== id);
+                        }
+                    });
+                    
+                    // Удаляем сделку
+                    delete appData.deals[id];
+                } else {
+                    // Удаляем контакт из связанных сделок
+                    const contactDeals = appData.contacts[id].deals || [];
+                    contactDeals.forEach(dealId => {
+                        if (appData.deals[dealId] && appData.deals[dealId].contacts) {
+                            appData.deals[dealId].contacts = appData.deals[dealId].contacts.filter(contactId => contactId !== id);
+                        }
+                    });
+                    
+                    // Удаляем контакт
+                    delete appData.contacts[id];
+                }
+                
+                // Сохраняем на сервер
+                const success = await saveData();
+                if (!success) return;
+                
+                // Обновляем интерфейс
+                currentItemId = null;
+                renderList();
+                showMessage('Выберите элемент из списка');
+            } catch (error) {
+                console.error('Ошибка при удалении:', error);
+                showError('Ошибка при удалении элемента');
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('content-details').style.display = 'block';
+            document.getElementById('content-form').style.display = 'none';
+            
+            if (currentItemId) {
+                showItemDetails(currentItemId);
+            }
+        }
+
+        function showLoading() {
+            const detailsElement = document.getElementById('content-details');
+            detailsElement.className = 'loading';
+            detailsElement.textContent = 'Загрузка...';
+        }
+
+        function showMessage(message) {
+            const detailsElement = document.getElementById('content-details');
+            detailsElement.className = '';
+            detailsElement.textContent = message;
+        }
+
+        function showError(message) {
+            const detailsElement = document.getElementById('content-details');
+            detailsElement.className = 'error';
+            detailsElement.textContent = message;
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
